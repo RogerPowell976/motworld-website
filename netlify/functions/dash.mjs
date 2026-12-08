@@ -1,4 +1,4 @@
-// LMC private dashboard at motworld.co.uk/dash (Roger, 8 Dec 2026).
+// LMC private dashboard at motworld.co.uk/dash (Roger, 8 Dec 2026). Settings DASH_PASSWORD and DASH_UPLOAD_KEY are in Netlify.
 // The password is checked here on Netlify (env DASH_PASSWORD, set by Roger in Netlify); the page files live in the
 // Netlify Blobs store "dashboard", put there by dash-upload.mjs. Nothing about the dashboard is in the public site files.
 import { getStore } from "@netlify/blobs";
