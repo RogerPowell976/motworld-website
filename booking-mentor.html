@@ -188,18 +188,32 @@ async function loadAvailability() {
     hint.textContent = "Pick a date, or choose one of the next free days below.";
     $("next-days").innerHTML = dates.slice(0, 6).map((x) => '<button type="button" class="chip" data-date="' + x + '">' + shortDate(x) + "</button>").join("");
     document.querySelectorAll(".chip").forEach((c) => c.addEventListener("click", () => chooseDate(c.dataset.date)));
-    if (data.price) {
-      const b = $("price-banner");
-      b.style.display = "block";
-      b.innerHTML = "MOT: <strong>" + money(data.price) + "</strong>" + (data.rrp && data.rrp > data.price ? "<s>normal price " + money(data.rrp) + "</s>" : "");
-    }
+    showPrice();
   } catch (e) {
     hint.textContent = "We couldn't load available days. Please try again shortly, or call us on 01420 384293.";
   }
 }
 
+// The price shown is the one set on the admin page (the same figure as the home page),
+// not Mentor's. The booking code on the server reads the same admin price.
+let siteContent = null;
+function priceNumber(text) {
+  const n = parseFloat(String(text || "").replace(/[^0-9.]/g, ""));
+  return isFinite(n) && n > 0 ? n : null;
+}
+function showPrice() {
+  if (!siteContent) return;
+  const price = priceNumber(siteContent.primaryOfferPrice);
+  const rrp = priceNumber(siteContent.primaryOfferRrp);
+  if (!price) return;
+  const b = $("price-banner");
+  b.style.display = "block";
+  b.innerHTML = "MOT: <strong>" + money(price) + "</strong>" + (rrp && rrp > price ? "<s>normal price " + money(rrp) + "</s>" : "");
+}
+
 (async function init() {
   const content = await loadContent();
+  siteContent = content;
   $("footer-location").textContent = content.location;
   $("footer-phone").textContent = content.phone;
   loadAvailability();
