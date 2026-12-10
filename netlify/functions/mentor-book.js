@@ -15,6 +15,17 @@ const { getStore } = require('@netlify/blobs');
 // not Mentor's. Mentor's own price is only used if the admin price is not a sensible amount.
 const MOT_MAX_FEE = 54.85; // legal maximum for a Class 4 MOT
 const DEFAULT_PRICE_TEXT = '£29.95'; // same default as data.js, used if nothing is saved yet
+// Online MOT bookings made through this website, kept by registration, so the same car
+// cannot be booked online twice. An entry stops blocking once its date has passed (so next
+// year's MOT can be booked online), and staff can free one up on the admin page.
+function onlineBookingsStore() {
+  return (process.env.BLOBS_SITE_ID && process.env.BLOBS_TOKEN)
+    ? getStore({ name: 'online-mot-bookings', siteID: process.env.BLOBS_SITE_ID, token: process.env.BLOBS_TOKEN })
+    : getStore('online-mot-bookings');
+}
+const ukToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
+const longDate = (iso) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+
 async function getAdminPrice() {
   let text = DEFAULT_PRICE_TEXT;
   try {
@@ -146,6 +157,16 @@ exports.handler = async (event) => {
   if (!/^07\d{9}$/.test(phone)) return reply(400, { error: 'Please enter a UK mobile number, e.g. 07700 900123.' });
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^(\d{2}:\d{2})?$/.test(time)) return reply(400, { error: 'Please choose a date and time.' });
 
+  // Same car already booked online for today or later? Changes are made by phone.
+  try {
+    const existing = await onlineBookingsStore().get(reg, { type: 'json' });
+    if (existing && existing.date && existing.date >= ukToday()) {
+      return reply(422, { error: 'This vehicle already has an MOT booked for ' + longDate(existing.date) + (existing.time ? ' at ' + existing.time : '') + '. To change it, please call us on 01420 384293.' });
+    }
+  } catch (e) {
+    console.error('mentor-book: could not check earlier online bookings:', e.message);
+  }
+
   try {
     const p = await getMotPrice();
     const price = (await getAdminPrice()) || p.price;
@@ -198,6 +219,11 @@ exports.handler = async (event) => {
 
     const r = await mentor('/service/create-booking', { method: 'POST', body: payload });
     if (r.status === 200 && r.data && r.data.result) {
+      try {
+        await onlineBookingsStore().setJSON(reg, { date, time, jobNumber: r.data.jobNumber || null, bookedAt: new Date().toISOString() });
+      } catch (e) {
+        console.error('mentor-book: could not save the online booking record:', e.message);
+      }
       return reply(200, { ok: true, jobNumber: r.data.jobNumber, price, vehicle: { make: v.make, model: v.model } });
     }
 
