@@ -11,10 +11,6 @@
 const { mentor, isConfigured, getMotPrice, getDays } = require('./lib/mentor');
 const { getStore } = require('@netlify/blobs');
 
-// The MOT price is the one set on the admin page (the same figure the home page shows),
-// not Mentor's. Mentor's own price is only used if the admin price is not a sensible amount.
-const MOT_MAX_FEE = 54.85; // legal maximum for a Class 4 MOT
-const DEFAULT_PRICE_TEXT = '£29.95'; // same default as data.js, used if nothing is saved yet
 // Online MOT bookings made through this website, kept by registration, so the same car
 // cannot be booked online twice. An entry stops blocking once its date has passed (so next
 // year's MOT can be booked online), and staff can free one up on the admin page.
@@ -25,21 +21,6 @@ function onlineBookingsStore() {
 }
 const ukToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
 const longDate = (iso) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
-
-async function getAdminPrice() {
-  let text = DEFAULT_PRICE_TEXT;
-  try {
-    const store = (process.env.BLOBS_SITE_ID && process.env.BLOBS_TOKEN)
-      ? getStore({ name: 'site-content', siteID: process.env.BLOBS_SITE_ID, token: process.env.BLOBS_TOKEN })
-      : getStore('site-content');
-    const c = await store.get('content', { type: 'json' });
-    if (c && c.primaryOfferPrice) text = c.primaryOfferPrice;
-  } catch (e) {
-    console.error('mentor-book: admin price read failed:', e.message);
-  }
-  const n = parseFloat(String(text).replace(/[^0-9.]/g, ''));
-  return isFinite(n) && n > 0 && n <= MOT_MAX_FEE ? Math.round(n * 100) / 100 : null;
-}
 
 const JSON_H = { 'Content-Type': 'application/json' };
 const reply = (statusCode, obj) => ({ statusCode, headers: JSON_H, body: JSON.stringify(obj) });
@@ -169,7 +150,7 @@ exports.handler = async (event) => {
 
   try {
     const p = await getMotPrice();
-    const price = (await getAdminPrice()) || p.price;
+    const price = p.price; // the MOT price is managed only in Mentor
 
     // Check the slot is still free before booking (Mentor checks again on creation).
     const d = await getDays(p.location, p.id);
