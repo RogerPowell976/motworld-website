@@ -146,12 +146,12 @@
 <script src="data.js"></script>
 <script>
   (async function () {
+    // The MOT price and normal price are managed only in Mentor; the admin page sets the wording.
+    const mentorPrice = fetch("/.netlify/functions/mentor-price", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const c = await loadContent();
     document.getElementById("nav-location").textContent = c.location;
     document.getElementById("nav-hours").textContent = c.hours;
     document.getElementById("hero-subtitle").textContent = c.heroSubtitle;
-    document.getElementById("offer-price").textContent = c.primaryOfferPrice;
-    document.getElementById("offer-rrp").textContent = c.primaryOfferRrp;
     document.getElementById("offer-detail").textContent = c.primaryOfferDetail;
     document.getElementById("second-offer-title").textContent = c.secondOfferTitle;
     document.getElementById("second-offer-detail").textContent = c.secondOfferDetail;
@@ -167,6 +167,15 @@
     document.getElementById("phone-link-2").textContent = "☎ " + c.phone;
     document.getElementById("book-now-link").href = tel;
     document.getElementById("book-now-link").textContent = "Book now ☎ " + c.phone;
+    const mp = await mentorPrice;
+    if (mp && mp.price) {
+      document.getElementById("offer-price").textContent = "£" + Number(mp.price).toFixed(2);
+      if (mp.rrp) document.getElementById("offer-rrp").textContent = "£" + Number(mp.rrp).toFixed(2);
+    } else {
+      // Mentor not answering: show no price rather than one that might be wrong.
+      document.getElementById("offer-price").style.display = "none";
+      document.querySelector(".offer-rrp").style.display = "none";
+    }
   })().finally(() => {
     // Reveal the page now that real content is in place -- runs even if
     // something above failed, so the site never stays permanently hidden.
