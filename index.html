@@ -67,7 +67,7 @@
     <div class="offer-price" id="offer-price">£29.95</div>
     <div class="offer-rrp">RRP <span id="offer-rrp">£54.85</span></div>
     <div class="offer-detail" id="offer-detail">Covers Class 4 MOTs. Bring registration document to qualify for this offer.</div>
-    <a class="btn-secondary" href="tel:01420384293" id="book-now-link">Book now ☎ 01420 384293</a>
+    <a class="btn-secondary" href="booking-mentor.html" id="book-now-link">Click here to book</a>
     <div class="offer-early">Book early: you can have your MOT up to a month (less a day) before it runs out and keep the same renewal date.</div>
   </div>
 </section>
@@ -165,8 +165,8 @@
     document.getElementById("phone-link-1").textContent = "☎ " + c.phone;
     document.getElementById("phone-link-2").href = tel;
     document.getElementById("phone-link-2").textContent = "☎ " + c.phone;
-    document.getElementById("book-now-link").href = tel;
-    document.getElementById("book-now-link").textContent = "Book now ☎ " + c.phone;
+    document.getElementById("book-now-link").href = "booking-mentor.html";
+    document.getElementById("book-now-link").textContent = "Click here to book";
     const mp = await mentorPrice;
     if (mp && mp.price) {
       document.getElementById("offer-price").textContent = "£" + Number(mp.price).toFixed(2);
