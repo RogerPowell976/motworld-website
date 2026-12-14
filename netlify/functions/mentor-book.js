@@ -198,7 +198,14 @@ exports.handler = async (event) => {
       items: [{ service_price_id: p.id }],
     };
 
-    const r = await mentor('/service/create-booking', { method: 'POST', body: payload });
+    let r = await mentor('/service/create-booking', { method: 'POST', body: payload });
+    // Live Mentor answered "Booking time not allowed" to "YYYY-MM-DD HH:MM" on 14 Dec 2026
+    // (the QA system accepted it). Try once more with seconds, "YYYY-MM-DD HH:MM:SS".
+    if (d.slots && !(r.status === 200 && r.data && r.data.result) && /time not allowed/i.test(String((r.data && r.data.error) || ''))) {
+      payload.booking_date = date + ' ' + time + ':00';
+      r = await mentor('/service/create-booking', { method: 'POST', body: payload });
+      console.log('mentor-book: retried with seconds (' + payload.booking_date + '): ' + r.status + ' ' + String((r.data && r.data.error) || 'ok'));
+    }
     if (r.status === 200 && r.data && r.data.result) {
       try {
         await onlineBookingsStore().setJSON(reg, { date, time, jobNumber: r.data.jobNumber || null, bookedAt: new Date().toISOString() });
