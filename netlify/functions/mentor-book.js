@@ -166,7 +166,6 @@ exports.handler = async (event) => {
     noteParts.push('Customer name not asked for');
     if (!v.regDate) noteParts.push('Registration date unknown');
     if (v.mileage === null) noteParts.push('Mileage unknown');
-    noteParts.push('Gearbox unknown');
     noteParts.push('Price quoted online: £' + price.toFixed(2));
 
     const payload = {
